@@ -1,0 +1,93 @@
+<div class="app-shell">
+  <header class="topbar">
+    <a class="brand" href="#inicio" aria-label="Início do simulador"><span class="brand-mark" aria-hidden="true">▤</span><strong>Gerenciamento de memória</strong></a>
+    <div class="topbar-actions">
+      <div class="palette-switch" aria-label="Paleta de cores">
+        @for (option of paletteOptions; track option.id) {
+          <button class="palette-toggle" type="button" [class.palette-active]="palette() === option.id" [attr.aria-pressed]="palette() === option.id" [attr.aria-label]="'Paleta ' + option.name" (click)="setPalette(option.id)"><i [style.background]="option.color"></i><span>{{ option.name }}</span></button>
+        }
+      </div>
+      <div class="theme-switch" aria-label="Aparência">
+        <button class="theme-toggle" type="button" [class.theme-active]="theme() === 'light'" (click)="setTheme('light')"><span class="theme-icon" aria-hidden="true">☼</span> Claro</button>
+        <button class="theme-toggle" type="button" [class.theme-active]="theme() === 'dark'" (click)="setTheme('dark')"><span class="theme-icon" aria-hidden="true">☾</span> Escuro</button>
+      </div>
+    </div>
+  </header>
+
+  <main id="inicio" class="main-content">
+    <section class="page-heading">
+      <p>Compare as quatro estratégias aplicando cada processo em uma única ação.</p>
+      @if (hasSimulations()) { <button class="button button-quiet" type="button" [disabled]="busy()" (click)="newSimulation()">Nova comparação</button> }
+    </section>
+
+    @if (error()) { <div class="notice notice-error" role="alert"><b>!</b><span>{{ error() }}</span><button type="button" aria-label="Fechar aviso" (click)="error.set('')">×</button></div> }
+
+    @if (!hasSimulations()) {
+      <section class="panel setup-panel">
+        <div class="panel-heading"><div class="heading-icon memory-icon">▤</div><div class="heading-copy"><h2>Iniciar comparação</h2><p>Serão criadas quatro memórias independentes com a mesma capacidade.</p></div></div>
+        <div class="setup-content">
+          <div class="setup-capacity"><label for="memory-size">Capacidade de cada memória</label><div class="capacity-input-row"><input id="memory-size" type="number" min="1" step="1" [(ngModel)]="memorySize"><span>KB</span></div></div>
+          <button class="button button-quiet setup-action" type="button" [disabled]="busy() || memorySize < 1" (click)="createSimulation('empty')">{{ busy() ? 'Iniciando…' : 'Iniciar vazio' }}</button>
+          <button class="button button-primary setup-action" type="button" [disabled]="busy() || !canStartDemo()" (click)="createSimulation('demo')">{{ busy() ? 'Preparando cenário…' : 'Iniciar com cenário de teste' }} <span>→</span></button>
+          <small class="setup-note">O cenário cria três processos e espaços livres de tamanhos diferentes. Requer ao menos 128 KB.</small>
+        </div>
+      </section>
+    }
+
+    <div class="process-workspace">
+      <section class="panel allocation-panel">
+        <div class="panel-heading"><div class="heading-icon allocation-icon">＋</div><div class="heading-copy"><h2>Novo processo</h2><p>O nome sequencial é automático e o processo será enviado às quatro estratégias.</p></div></div>
+        <form class="allocation-form allocation-form-wide" (ngSubmit)="allocate()">
+          <div class="allocation-field"><label for="process-size">Tamanho do {{ nextProcessName() }} <small>EM KB</small></label><div class="input-wrap"><span aria-hidden="true">↔</span><input #processSizeInput id="process-size" name="processSize" type="number" min="1" step="1" [(ngModel)]="processSize" placeholder="128" required [disabled]="!hasSimulations() || busy()"><small>KB</small></div></div>
+          <button class="button button-primary allocate-button" type="submit" [disabled]="!hasSimulations() || busy() || !processSize">Alocar {{ nextProcessName() }} nas quatro <span>→</span></button>
+        </form>
+        @if (hasSimulations()) { <div class="comparison-controls"><span>{{ simulationCount() }} simulações ativas</span><div class="capacity-actions"><button class="button button-small" type="button" [disabled]="busy()" (click)="reset()">Liberar todos</button></div></div> }
+      </section>
+
+    </div>
+
+    <section class="simulation-grid" aria-label="Comparação dos mapas de memória">
+      @for (strategy of strategies; track strategy.id) {
+        <article class="panel simulation-card">
+          <div class="panel-heading simulation-heading"><div class="heading-icon memory-icon">▤</div><div class="heading-copy"><h2>{{ strategy.name }}</h2><p>{{ strategy.description }}</p></div></div>
+          @if (errorFor(strategy.id); as strategyError) { <div class="strategy-error" role="status">{{ strategyError }}</div> }
+          @if (simulationFor(strategy.id); as sim) {
+            <div class="simulation-stats"><span><small>USO</small><b>{{ sim.memoriaOcupada | number }} KB</b></span><span><small>LIVRE</small><b>{{ sim.memoriaLivre | number }} KB</b></span><span><small>PROCESSOS</small><b>{{ sim.processos.length }}</b></span></div>
+            <div class="memory-content">
+              <div class="memory-scale"><span>0 KB</span><span>{{ sim.tamanhoTotal | number }} KB</span></div>
+              <div class="memory-track" role="group" [attr.aria-label]="sim.blocos.map(blockLabel).join('; ')">
+                @for (block of sim.blocos; track block.enderecoInicial) {
+                  <div class="memory-segment" role="img" [class.segment-free]="!occupied(block)" [class.segment-occupied]="occupied(block)" [style.flex-grow]="block.tamanho" [style.flex-basis.px]="0" [attr.aria-label]="blockLabel(block)" tabindex="0">
+                    @if (block.tamanho / sim.tamanhoTotal > 0.08) { <b>{{ block.processo?.nome ?? 'LIVRE' }}</b><small>{{ block.tamanho }} KB</small> } @else { <b class="tiny-label">{{ block.processo?.nome?.slice(0, 1) ?? '·' }}</b> }
+                    <span class="memory-tooltip"><span class="tooltip-heading"><i [class.tooltip-process]="occupied(block)" [class.tooltip-free]="!occupied(block)"></i>{{ block.processo?.nome ?? 'Espaço livre' }}</span><b class="tooltip-size">{{ block.tamanho | number }} KB</b><small>Endereço inicial: {{ block.enderecoInicial | number }} KB</small></span>
+                  </div>
+                }
+              </div>
+              <div class="memory-legend"><span><i class="legend-occupied"></i> Alocado</span><span><i class="legend-free"></i> Livre</span><span class="legend-total">{{ sim.blocos.length }} blocos</span></div>
+            </div>
+            <div class="block-list compact-block-list"><div class="block-list-head"><span>PROCESSO / BLOCO</span><span>ENDEREÇO</span><span>TAMANHO</span></div>
+              @for (block of sim.blocos; track block.enderecoInicial; let i = $index) { <div class="block-row"><span class="block-name"><i [class.indicator-free]="!occupied(block)" [class.indicator-used]="occupied(block)"></i>{{ block.processo?.nome ?? ('Livre ' + (i + 1)) }}</span><span>{{ block.enderecoInicial | number }} KB</span><span>{{ block.tamanho | number }} KB</span></div> }
+            </div>
+          } @else {
+            <div class="empty-state"><span>▤</span><b>Simulação não iniciada</b><small>Configure a capacidade para comparar esta estratégia.</small></div>
+          }
+        </article>
+      }
+    </section>
+
+    <section class="panel shared-process-panel processes-after-maps">
+      <div class="panel-heading"><div class="heading-copy"><h2>Processos enviados</h2><p>A situação informa em quais estratégias cada processo foi alocado.</p></div><span class="count-badge">{{ processes().length }}</span></div>
+      @if (processes().length > 0) {
+        <ul class="process-list">@for (process of processes(); track process.key; let i = $index) {
+          <li><span class="process-avatar" [class.avatar-blue]="i % 4 === 0" [class.avatar-purple]="i % 4 === 1" [class.avatar-green]="i % 4 === 2" [class.avatar-orange]="i % 4 === 3">{{ process.name.slice(0, 1).toUpperCase() }}</span><span class="process-info"><b>{{ process.name }}</b><small>Alocado em: {{ processStatus(process) }}</small></span><strong class="process-size">{{ process.size }} <small>KB</small></strong><button class="release-button" type="button" [disabled]="busy()" [attr.aria-label]="'Liberar ' + process.name + ' nas simulações'" (click)="release(process)">×</button></li>
+        }</ul>
+      } @else { <div class="empty-processes">Os processos enviados aparecerão aqui depois da primeira alocação.</div> }
+    </section>
+
+    <details class="activity-details">
+      <summary><b>Atividade recente</b></summary>
+      @if (activity().length > 0) { <ol class="activity-list">@for (entry of activity(); track $index) { <li><i class="activity-success">✓</i><span><b>{{ entry.title }}</b><small>{{ entry.detail }}</small></span><time>{{ entry.time }}</time></li> }</ol> } @else { <div class="empty-activity">As operações aparecerão aqui.</div> }
+    </details>
+    <footer class="page-footer"></footer>
+  </main>
+</div>

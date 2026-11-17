@@ -53,11 +53,9 @@ O algoritmo verifica os blocos na ordem apresentada:
 
 ## 6. Implementação no projeto
 
-**Status:** Planejado para a V1.
+**Status:** Implementado no núcleo e disponível pela API e pela interface.
 
-A implementação deverá seguir a arquitetura definida em `ARCHITECTURE.md`.
-
-Detalhes da implementação, decisões técnicas e testes serão adicionados após o desenvolvimento do algoritmo.
+As solicitações percorrem os blocos em ordem crescente de endereço e usam o primeiro bloco livre que comporte o processo.
 
 ## 7. Referências
 

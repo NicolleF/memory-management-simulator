@@ -65,13 +65,9 @@ Esse comportamento é diferente do First Fit, que reiniciaria a busca no início
 
 ## 6. Implementação no projeto
 
-**Status:** Planejado para a V1.
+**Status:** Implementado no núcleo e disponível pela API e pela interface.
 
-A implementação deverá seguir a arquitetura definida em `ARCHITECTURE.md`.
-
-O algoritmo deverá manter um ponteiro indicando a posição a partir da qual a próxima busca será realizada. A busca deverá ser circular, permitindo retornar ao início da memória quando o final for alcançado.
-
-Detalhes da implementação, decisões técnicas e testes serão adicionados após o desenvolvimento do algoritmo.
+Cada simulação mantém o endereço inicial do bloco em que ocorreu a última alocação bem-sucedida. A busca seguinte começa no bloco que contém esse endereço, percorre os demais blocos e retorna ao início da memória quando alcança o final. Uma falha de alocação não altera essa posição.
 
 ## 7. Referências
 

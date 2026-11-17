@@ -10,7 +10,6 @@ import br.furb.core.strategies.AllocationType;
 import br.furb.memorymanagement.application.exception.InsufficientMemoryException;
 import br.furb.memorymanagement.application.exception.ProcessNotFoundException;
 import br.furb.memorymanagement.application.exception.SimulationNotFoundException;
-import br.furb.memorymanagement.application.exception.SimulationStrategyNotImplementedException;
 import br.furb.memorymanagement.api.dto.*;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
@@ -22,9 +21,6 @@ public class SimulationService {
     public SimulationService(SimulationRepository repository) { this.repository = repository; }
 
     public SimulationResponse create(int size, AllocationType type) {
-        if (type != AllocationType.BEST_FIT && type != AllocationType.WORST_FIT) {
-            throw new SimulationStrategyNotImplementedException(type);
-        }
         AllocationStrategy strategy = AllocationFactory.create(type);
         Simulation simulation = new Simulation(UUID.randomUUID(), size, type, strategy);
         repository.save(simulation);

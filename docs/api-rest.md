@@ -1,6 +1,6 @@
 # Contrato da API REST
 
-Prefixo das rotas: `/api/simulacoes`. O campo `estrategia` usa os valores do enum `AllocationType`: `BEST_FIT`, `WORST_FIT`, `FIRST_FIT` e `NEXT_FIT`. Best Fit e Worst Fit serão implementados primeiro. First Fit e Next Fit são valores reconhecidos, mas retornam `501 Not Implemented` enquanto suas operações não estiverem disponíveis.
+Prefixo das rotas: `/api/simulacoes`. O campo `estrategia` usa os valores do enum `AllocationType`: `BEST_FIT`, `WORST_FIT`, `FIRST_FIT` e `NEXT_FIT`.
 
 ## Criar simulação
 
@@ -99,8 +99,8 @@ Os erros usam o formato:
 }
 ```
 
-`400 Bad Request` indica JSON, parâmetros ou campos inválidos; `404 Not Found` indica simulação ou processo inexistente; `409 Conflict` indica falta de espaço para alocação; `501 Not Implemented` indica que as operações de domínio ou a estratégia solicitada ainda aguardam implementação.
+`400 Bad Request` indica JSON, parâmetros ou campos inválidos; `404 Not Found` indica simulação ou processo inexistente; `409 Conflict` indica falta de espaço para alocação.
 
 ## Estado de implementação
 
-Controllers, DTOs, validação e tratamento de erros estão disponíveis. `SimulationApiOperationsAdapter` mantém a aplicação inicializável e retorna `501 Not Implemented` até a camada de aplicação ser conectada. Nenhum estado de simulação é criado por esse adaptador.
+Best Fit, Worst Fit, First Fit e Next Fit estão disponíveis para criar e operar simulações. Os dados são mantidos em memória pelo processo do backend e não persistem após reiniciá-lo.
