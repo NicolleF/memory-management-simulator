@@ -67,8 +67,8 @@ AllocationStrategy strategy = AllocationFactory.create(AllocationType.WORST_FIT)
 boolean allocated = memory.alocar(process, strategy);
 ```
 
-A implementação foi integrada à factory existente. Os testes podem cobrir a
-seleção do maior bloco, blocos insuficientes e ocupados, empate, falha e sobra.
+Os testes em `AllocationWorstFitTest` cobrem a seleção do maior bloco, alocação
+exata, preservação da sobra e falha quando nenhum bloco é suficiente.
 
 ## 7. Referências
 

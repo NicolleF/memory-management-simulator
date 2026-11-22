@@ -15,4 +15,6 @@ public interface SimulationApiOperations {
     SimulationResponse liberar(UUID simulationId, UUID processId);
 
     SimulationResponse reiniciar(UUID simulationId);
+
+    SimulationResponse compactar(UUID simulationId);
 }

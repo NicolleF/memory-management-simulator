@@ -65,8 +65,7 @@ Aplicando o algoritmo Best Fit:
 
 **Status:** Implementado no núcleo da V1.
 
-A implementação deverá seguir a arquitetura definida em `ARCHITECTURE.md`.
-Detalhes da implementação, decisões técnicas e testes serão adicionados após o desenvolvimento do algoritmo.
+`AllocationBestFit` seleciona o menor bloco livre suficiente e mantém o primeiro bloco encontrado em caso de empate. A implementação é escolhida pela `AllocationFactory` e é usada pelo serviço de simulação. Os testes em `AllocationBestFitTest` cobrem seleção do bloco, alocação exata, sobra e falta de espaço.
 
 ## 7. Referências
 

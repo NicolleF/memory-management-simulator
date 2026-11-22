@@ -12,8 +12,12 @@ public class Simulation {
     private final AllocationStrategy allocationStrategy;
 
     public Simulation(UUID id, int memorySize, AllocationType allocationType, AllocationStrategy allocationStrategy) {
+        this(id, new Memory(memorySize), allocationType, allocationStrategy);
+    }
+
+    public Simulation(UUID id, Memory memory, AllocationType allocationType, AllocationStrategy allocationStrategy) {
         this.id = Objects.requireNonNull(id);
-        this.memory = new Memory(memorySize);
+        this.memory = Objects.requireNonNull(memory);
         this.allocationType = Objects.requireNonNull(allocationType);
         this.allocationStrategy = Objects.requireNonNull(allocationStrategy);
     }
@@ -28,4 +32,5 @@ public class Simulation {
 
     public boolean release(String processId) { return memory.liberar(processId); }
     public void reset() { memory.reiniciar(); }
+    public void compactar() { memory.compactar(); }
 }

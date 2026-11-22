@@ -43,7 +43,7 @@ O simulador deverá permitir:
 
 * First Fit
 * Best Fit
-* Next Fit (planejado)
+* Next Fit
 * Worst Fit
 
 ---
@@ -135,6 +135,10 @@ A escolha da implementação é centralizada em `AllocationFactory`.
 O simulador informa um `AllocationType` (`FIRST_FIT`, `BEST_FIT`, `NEXT_FIT` ou `WORST_FIT`)
 e recebe uma `AllocationStrategy`, que pode ser passada a `Memory.alocar`.
 Assim, o código que coordena a simulação não precisa instanciar as estratégias concretas.
+
+Na interface comparativa, cada estratégia possui sua própria simulação e memória. As mesmas solicitações são aplicadas a cada simulação para que os mapas possam ser comparados sem compartilhar estado.
+
+Cada simulação seleciona seu particionamento ao iniciar. Partições fixas mantêm os tamanhos definidos e não coalescem ao liberar processos; partições relocáveis usam tamanhos variáveis e permitem compactação explícita, movendo processos ocupados para o início da memória. No modo relocável, a política de coalescência controla se blocos livres adjacentes são unidos na liberação.
 
 ---
 

@@ -55,4 +55,9 @@ public class SimulationController {
     public SimulationResponse reiniciar(@PathVariable UUID simulationId) {
         return operations.reiniciar(simulationId);
     }
+
+    @PostMapping("/{simulationId}/compactar")
+    public SimulationResponse compactar(@PathVariable UUID simulationId) {
+        return operations.compactar(simulationId);
+    }
 }

@@ -1,9 +1,12 @@
 package br.furb.memorymanagement.application;
 
 import br.furb.core.factories.AllocationFactory;
+import br.furb.core.factories.MemoryFactory;
+import br.furb.core.model.CoalescingPolicy;
 import br.furb.core.model.MemoryBlock;
 import br.furb.core.model.Process;
 import br.furb.core.model.Simulation;
+import br.furb.core.model.PartitioningType;
 import br.furb.core.repository.SimulationRepository;
 import br.furb.core.strategies.AllocationStrategy;
 import br.furb.core.strategies.AllocationType;
@@ -12,6 +15,7 @@ import br.furb.memorymanagement.application.exception.ProcessNotFoundException;
 import br.furb.memorymanagement.application.exception.SimulationNotFoundException;
 import br.furb.memorymanagement.api.dto.*;
 import java.util.UUID;
+import java.util.List;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -20,9 +24,20 @@ public class SimulationService {
 
     public SimulationService(SimulationRepository repository) { this.repository = repository; }
 
-    public SimulationResponse create(int size, AllocationType type) {
-        AllocationStrategy strategy = AllocationFactory.create(type);
-        Simulation simulation = new Simulation(UUID.randomUUID(), size, type, strategy);
+    public SimulationResponse create(CreateSimulationRequest request) {
+        AllocationStrategy strategy = AllocationFactory.create(request.estrategia());
+        List<Integer> partitions = request.tamanhosParticoes() == null ? List.of() : request.tamanhosParticoes();
+        if (request.tipoParticionamento() == PartitioningType.FIXED && partitions.isEmpty()) {
+            throw new IllegalArgumentException("Informe os tamanhos das partições fixas.");
+        }
+        if (request.tipoParticionamento() == PartitioningType.RELOCATABLE && !partitions.isEmpty()) {
+            throw new IllegalArgumentException("Tamanhos de partição só podem ser informados no modo fixo.");
+        }
+        CoalescingPolicy coalescing = request.coalescencia() == null
+                ? CoalescingPolicy.MERGE_ADJACENT : request.coalescencia();
+        Simulation simulation = new Simulation(UUID.randomUUID(),
+                MemoryFactory.create(request.tamanhoMemoria(), request.tipoParticionamento(), coalescing, partitions),
+                request.estrategia(), strategy);
         repository.save(simulation);
         return response(simulation);
     }
@@ -48,6 +63,15 @@ public class SimulationService {
         return response(simulation);
     }
 
+    public SimulationResponse compact(UUID id) {
+        Simulation simulation = find(id);
+        if (simulation.memory().getPartitioningType() != PartitioningType.RELOCATABLE) {
+            throw new IllegalArgumentException("A compactação está disponível apenas para partições relocáveis.");
+        }
+        simulation.compactar();
+        return response(simulation);
+    }
+
     private Simulation find(UUID id) {
         return repository.findById(id).orElseThrow(SimulationNotFoundException::new);
     }
@@ -68,7 +92,8 @@ public class SimulationService {
             blockResponses.add(new MemoryBlockResponse(block.start(), block.size(), processResponse));
         }
         int total = simulation.memory().getTotalSize();
-        return new SimulationResponse(simulation.id(), total, simulation.allocationType(), occupied,
+        return new SimulationResponse(simulation.id(), total, simulation.allocationType(),
+                simulation.memory().getPartitioningType(), simulation.memory().getCoalescingPolicy(), occupied,
                 total - occupied, blockResponses, processes);
     }
 }

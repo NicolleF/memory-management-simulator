@@ -1,48 +1,55 @@
 # Memory Management Simulator
 
-Simulador de alocação de memória desenvolvido para a disciplina
-de Sistemas Operacionais da FURB, 2026/2.
+Simulador de alocação de memória desenvolvido para a disciplina de Sistemas Operacionais da FURB, 2026/2.
 
-## Versões
+## V1
 
-### V1.0 - Alocação e Desalocação de Memória
-- First Fit
-- Best Fit
-- Worst Fit
-- Next Fit
+A V1 permite criar e reiniciar simulações, alocar e liberar processos e comparar quatro estratégias: First Fit, Best Fit, Worst Fit e Next Fit. Na inicialização, escolha partições fixas com tamanhos definidos ou partições relocáveis com alocação dinâmica. No modo relocável, também é possível escolher se espaços livres adjacentes são unidos ao liberar processos e compactar a memória movendo os processos ocupados. O frontend Angular envia as mesmas operações para as quatro simulações e apresenta os mapas de memória lado a lado.
+
+As simulações são mantidas em memória pelo backend e são perdidas quando ele é reiniciado. A interface oferece início vazio ou um cenário de teste fragmentado, tema claro/escuro e três paletas.
 
 ## Tecnologias
 
-- Java 21
-- Spring Boot 4.1.1
-- Maven
-- Angular 21 (frontend)
+- Java 21, Spring Boot e Maven.
+- Angular 21, Node.js e npm.
 
-## Estrutura do monorepo
+## Estrutura
 
 - `src/`: backend Spring Boot e núcleo do simulador.
-- `frontend/`: protótipo visual Angular estático, com dados ilustrativos e opções de tema e identidade visual.
-- `docs/`: [contrato da API REST](docs/api-rest.md), especificações e [plano de desenvolvimento](docs/roadmap-monorepo-angular.md).
+- `frontend/`: aplicação Angular.
+- `docs/`: contrato REST, especificações dos algoritmos e estado de desenvolvimento.
 
 ## Executar
 
-Com Java 21 e Maven instalados, inicie o backend na raiz do repositório:
+Na raiz do repositório, inicie o backend:
 
 ```bash
 mvn spring-boot:run
 ```
 
-Para executar os testes:
+Em outro terminal, inicie o frontend:
+
+```bash
+cd frontend
+npm install
+npm start
+```
+
+Abra `http://localhost:4200`. O frontend espera o backend em `http://localhost:8080`.
+
+## Verificações
+
+Execute os testes do backend:
 
 ```bash
 mvn test
 ```
 
-Para iniciar o frontend, abra outro terminal na pasta `frontend/`:
+Compile o frontend:
 
 ```bash
-npm install
-npm start
+cd frontend
+npm run build
 ```
 
-O frontend é uma prévia visual estática: os dados são ilustrativos, os controles de simulação estão desativados e ainda não há conexão com a API.
+Consulte o [contrato da API](docs/api-rest.md), as [especificações dos algoritmos](docs/algoritmos-de-alocacao/) e o [estado do MVP](docs/roadmap-monorepo-angular.md).

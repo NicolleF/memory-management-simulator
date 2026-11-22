@@ -16,7 +16,7 @@ public class SimulationApiOperationsAdapter implements SimulationApiOperations {
 
     @Override
     public SimulationResponse criar(CreateSimulationRequest request) {
-        return service.create(request.tamanhoMemoria(), request.estrategia());
+        return service.create(request);
     }
 
     @Override
@@ -37,5 +37,10 @@ public class SimulationApiOperationsAdapter implements SimulationApiOperations {
     @Override
     public SimulationResponse reiniciar(UUID simulationId) {
         return service.reset(simulationId);
+    }
+
+    @Override
+    public SimulationResponse compactar(UUID simulationId) {
+        return service.compact(simulationId);
     }
 }

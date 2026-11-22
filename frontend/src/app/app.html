@@ -26,10 +26,17 @@
       <section class="panel setup-panel">
         <div class="panel-heading"><div class="heading-icon memory-icon">▤</div><div class="heading-copy"><h2>Iniciar comparação</h2><p>Serão criadas quatro memórias independentes com a mesma capacidade.</p></div></div>
         <div class="setup-content">
-          <div class="setup-capacity"><label for="memory-size">Capacidade de cada memória</label><div class="capacity-input-row"><input id="memory-size" type="number" min="1" step="1" [(ngModel)]="memorySize"><span>KB</span></div></div>
-          <button class="button button-quiet setup-action" type="button" [disabled]="busy() || memorySize < 1" (click)="createSimulation('empty')">{{ busy() ? 'Iniciando…' : 'Iniciar vazio' }}</button>
-          <button class="button button-primary setup-action" type="button" [disabled]="busy() || !canStartDemo()" (click)="createSimulation('demo')">{{ busy() ? 'Preparando cenário…' : 'Iniciar com cenário de teste' }} <span>→</span></button>
-          <small class="setup-note">O cenário cria três processos e espaços livres de tamanhos diferentes. Requer ao menos 128 KB.</small>
+          <div class="setup-config-grid">
+            <div class="setup-capacity"><label for="memory-size">Capacidade total</label><div class="capacity-input-row"><input id="memory-size" type="number" min="1" step="1" [ngModel]="memorySize" (ngModelChange)="setMemorySize($event)"><span>KB</span></div></div>
+            <div class="setup-capacity"><label for="partitioning-type">Tipo de particionamento</label><app-ui-select id="partitioning-type" label="Tipo de particionamento" [options]="partitioningOptions" [value]="partitioningType" (valueChange)="setPartitioningType($event)"></app-ui-select></div>
+            @if (partitioningType === 'FIXED') {
+              <div class="setup-capacity"><label for="fixed-partitions">Tamanhos das partições</label><div class="capacity-input-row"><input id="fixed-partitions" type="text" [(ngModel)]="fixedPartitionSizesText" placeholder="120, 200, 120, 300, 284"><span>KB</span></div><small>A soma precisa ser {{ memorySize }} KB. O cenário de teste exige pelo menos três partições.</small></div>
+            } @else {
+              <div class="setup-capacity"><label for="coalescing-policy">Ao liberar processos</label><app-ui-select id="coalescing-policy" label="Ao liberar processos" [options]="coalescingOptions" [value]="coalescingPolicy" (valueChange)="setCoalescingPolicy($event)"></app-ui-select></div>
+            }
+            <div class="setup-capacity setup-scenario"><label for="start-mode">Estado inicial</label><app-ui-select id="start-mode" label="Estado inicial" [options]="startModeOptions" [value]="startMode" (valueChange)="setStartMode($event)"></app-ui-select></div>
+            <button class="button button-primary setup-launch-button" type="button" [disabled]="busy() || !canStart()" (click)="createSimulation(startMode)">{{ busy() ? 'Preparando…' : 'Iniciar simulação' }} <span>→</span></button>
+          </div>
         </div>
       </section>
     }
@@ -41,7 +48,7 @@
           <div class="allocation-field"><label for="process-size">Tamanho do {{ nextProcessName() }} <small>EM KB</small></label><div class="input-wrap"><span aria-hidden="true">↔</span><input #processSizeInput id="process-size" name="processSize" type="number" min="1" step="1" [(ngModel)]="processSize" placeholder="128" required [disabled]="!hasSimulations() || busy()"><small>KB</small></div></div>
           <button class="button button-primary allocate-button" type="submit" [disabled]="!hasSimulations() || busy() || !processSize">Alocar {{ nextProcessName() }} nas quatro <span>→</span></button>
         </form>
-        @if (hasSimulations()) { <div class="comparison-controls"><span>{{ simulationCount() }} simulações ativas</span><div class="capacity-actions"><button class="button button-small" type="button" [disabled]="busy()" (click)="reset()">Liberar todos</button></div></div> }
+        @if (hasSimulations()) { <div class="comparison-controls"><span>{{ simulationCount() }} simulações ativas</span><div class="capacity-actions">@if (partitioningType === 'RELOCATABLE') { <button class="button button-small" type="button" [disabled]="busy()" (click)="compact()">Compactar memória</button> }<button class="button button-small" type="button" [disabled]="busy()" (click)="reset()">Liberar todos</button></div></div> }
       </section>
 
     </div>
@@ -59,7 +66,7 @@
                 @for (block of sim.blocos; track block.enderecoInicial) {
                   <div class="memory-segment" role="img" [class.segment-free]="!occupied(block)" [class.segment-occupied]="occupied(block)" [style.flex-grow]="block.tamanho" [style.flex-basis.px]="0" [attr.aria-label]="blockLabel(block)" tabindex="0">
                     @if (block.tamanho / sim.tamanhoTotal > 0.08) { <b>{{ block.processo?.nome ?? 'LIVRE' }}</b><small>{{ block.tamanho }} KB</small> } @else { <b class="tiny-label">{{ block.processo?.nome?.slice(0, 1) ?? '·' }}</b> }
-                    <span class="memory-tooltip"><span class="tooltip-heading"><i [class.tooltip-process]="occupied(block)" [class.tooltip-free]="!occupied(block)"></i>{{ block.processo?.nome ?? 'Espaço livre' }}</span><b class="tooltip-size">{{ block.tamanho | number }} KB</b><small>Endereço inicial: {{ block.enderecoInicial | number }} KB</small></span>
+                    <span class="memory-tooltip"><span class="tooltip-heading"><i [class.tooltip-process]="occupied(block)" [class.tooltip-free]="!occupied(block)"></i>{{ block.processo?.nome ?? 'Espaço livre' }}</span><b class="tooltip-size">{{ block.tamanho | number }} KB</b>@if (block.processo && sim.tipoParticionamento === 'FIXED') { <small>Solicitado pelo processo: {{ block.processo.tamanho | number }} KB</small> }<small>Endereço inicial: {{ block.enderecoInicial | number }} KB</small></span>
                   </div>
                 }
               </div>

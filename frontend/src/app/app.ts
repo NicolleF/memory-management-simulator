@@ -2,7 +2,8 @@ import { DecimalPipe } from '@angular/common';
 import { Component, ElementRef, inject, signal, ViewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
-import { AllocationType, MemoryBlockResponse, SimulationApiService, SimulationResponse } from './simulation-api.service';
+import { AllocationType, CoalescingPolicy, MemoryBlockResponse, PartitioningType, SimulationApiService, SimulationResponse } from './simulation-api.service';
+import { UiSelectComponent, UiSelectOption } from './ui-select.component';
 
 type Theme = 'light' | 'dark';
 type Palette = 'lilas' | 'oceano' | 'terminal';
@@ -27,7 +28,7 @@ const allocationTypes: AllocationType[] = ['BEST_FIT', 'WORST_FIT', 'FIRST_FIT',
 
 @Component({
   selector: 'app-root',
-  imports: [FormsModule, DecimalPipe],
+  imports: [FormsModule, DecimalPipe, UiSelectComponent],
   templateUrl: './app.html',
   styleUrl: './app.scss'
 })
@@ -54,6 +55,18 @@ export class App {
     { id: 'NEXT_FIT', name: 'Next Fit', description: 'Continua a busca de onde ocorreu a última alocação.' }
   ];
   memorySize = 1024;
+  partitioningType: PartitioningType = 'RELOCATABLE';
+  coalescingPolicy: CoalescingPolicy = 'MERGE_ADJACENT';
+  fixedPartitionSizesText = '120, 200, 120, 300, 284';
+  startMode: 'empty' | 'demo' = 'demo';
+  readonly partitioningOptions: UiSelectOption[] = [
+    { value: 'RELOCATABLE', label: 'Partições variáveis com realocação' },
+    { value: 'FIXED', label: 'Partições fixas' }
+  ];
+  readonly coalescingOptions: UiSelectOption[] = [
+    { value: 'MERGE_ADJACENT', label: 'Unir espaços livres adjacentes' },
+    { value: 'KEEP_SEPARATE', label: 'Manter espaços livres separados' }
+  ];
   processSize: number | null = null;
   private nextProcessNumber = 0;
 
@@ -85,7 +98,51 @@ export class App {
   }
 
   canStartDemo(): boolean {
-    return Number.isInteger(this.memorySize) && this.memorySize >= 128;
+    if (this.partitioningType === 'RELOCATABLE') {
+      return Number.isInteger(this.memorySize) && this.memorySize >= 128;
+    }
+    return this.canStartEmpty() && this.fixedPartitionSizes().length >= 3;
+  }
+
+  fixedPartitionSizes(): number[] {
+    return this.fixedPartitionSizesText.split(',').map(value => Number(value.trim()));
+  }
+
+  canStartEmpty(): boolean {
+    if (!Number.isInteger(this.memorySize) || this.memorySize < 1) return false;
+    return this.partitioningType !== 'FIXED' ||
+      (this.fixedPartitionSizes().length > 0 && this.fixedPartitionSizes().every(size => Number.isInteger(size) && size > 0)
+        && this.fixedPartitionSizes().reduce((sum, size) => sum + size, 0) === this.memorySize);
+  }
+
+  canStart(): boolean {
+    return this.canStartEmpty() && (this.startMode === 'empty' || this.canStartDemo());
+  }
+
+  get startModeOptions(): UiSelectOption[] {
+    return [
+      { value: 'empty', label: 'Memória vazia' },
+      { value: 'demo', label: 'Cenário de teste', disabled: !this.canStartDemo() }
+    ];
+  }
+
+  setPartitioningType(type: string): void {
+    if (type !== 'FIXED' && type !== 'RELOCATABLE') return;
+    this.partitioningType = type;
+    if (!this.canStartDemo()) this.startMode = 'empty';
+  }
+
+  setCoalescingPolicy(policy: string): void {
+    this.coalescingPolicy = policy === 'KEEP_SEPARATE' ? 'KEEP_SEPARATE' : 'MERGE_ADJACENT';
+  }
+
+  setStartMode(mode: string): void {
+    this.startMode = mode === 'demo' && this.canStartDemo() ? 'demo' : 'empty';
+  }
+
+  setMemorySize(size: number): void {
+    this.memorySize = size;
+    if (!this.canStartDemo()) this.startMode = 'empty';
   }
 
   async createSimulation(mode: 'empty' | 'demo'): Promise<void> {
@@ -100,7 +157,10 @@ export class App {
         try {
           const simulation = await firstValueFrom(this.api.create({
             tamanhoMemoria: this.memorySize,
-            estrategia: strategy.id
+            estrategia: strategy.id,
+            tipoParticionamento: this.partitioningType,
+            coalescencia: this.coalescingPolicy,
+            tamanhosParticoes: this.partitioningType === 'FIXED' ? this.fixedPartitionSizes() : []
           }));
           return { strategy: strategy.id, simulation } satisfies StrategyResult;
         } catch (error) {
@@ -238,6 +298,24 @@ export class App {
     });
   }
 
+  async compact(): Promise<void> {
+    if (this.partitioningType !== 'RELOCATABLE') return;
+    await this.run(async () => {
+      const current = this.simulations();
+      const results = await Promise.all(this.strategies.map(async strategy => {
+        const simulation = current[strategy.id];
+        if (!simulation) return { strategy: strategy.id, error: 'Esta simulação não está disponível.' } satisfies StrategyResult;
+        try {
+          return { strategy: strategy.id, simulation: await firstValueFrom(this.api.compact(simulation.id)) } satisfies StrategyResult;
+        } catch (error) {
+          return { strategy: strategy.id, error: this.api.errorMessage(error) } satisfies StrategyResult;
+        }
+      }));
+      this.applyResults(results);
+      this.record('Memórias compactadas', `${results.filter(result => result.simulation).length} de 4 estratégias`);
+    });
+  }
+
   newSimulation(): void {
     this.simulations.set(this.emptySimulations());
     this.strategyErrors.set(this.emptyStrategyErrors());
@@ -300,6 +378,16 @@ export class App {
   }
 
   private demoSeedProcesses(): SeedProcess[] {
+    if (this.partitioningType === 'FIXED') {
+      return [...this.fixedPartitionSizes()]
+        .sort((first, second) => second - first)
+        .map((size, index) => ({
+          key: String(index + 1),
+          name: `P${index + 1}`,
+          size,
+          keep: index % 2 === 0
+        }));
+    }
     const scaledSize = (size: number) => Math.floor(size * this.memorySize / 1024);
     return [
       { key: '1', name: 'P1', size: scaledSize(120), keep: true },

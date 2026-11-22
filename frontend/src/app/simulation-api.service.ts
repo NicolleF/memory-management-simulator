@@ -3,10 +3,15 @@ import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 
 export type AllocationType = 'BEST_FIT' | 'WORST_FIT' | 'FIRST_FIT' | 'NEXT_FIT';
+export type PartitioningType = 'FIXED' | 'RELOCATABLE';
+export type CoalescingPolicy = 'MERGE_ADJACENT' | 'KEEP_SEPARATE';
 
 export interface CreateSimulationRequest {
   tamanhoMemoria: number;
   estrategia: AllocationType;
+  tipoParticionamento: PartitioningType;
+  coalescencia: CoalescingPolicy;
+  tamanhosParticoes: number[];
 }
 
 export interface AllocateProcessRequest {
@@ -30,6 +35,8 @@ export interface SimulationResponse {
   id: string;
   tamanhoTotal: number;
   estrategia: AllocationType;
+  tipoParticionamento: PartitioningType;
+  coalescencia: CoalescingPolicy;
   memoriaOcupada: number;
   memoriaLivre: number;
   blocos: MemoryBlockResponse[];
@@ -64,6 +71,10 @@ export class SimulationApiService {
 
   reset(simulationId: string): Observable<SimulationResponse> {
     return this.http.post<SimulationResponse>(`${this.baseUrl}/${simulationId}/reiniciar`, {});
+  }
+
+  compact(simulationId: string): Observable<SimulationResponse> {
+    return this.http.post<SimulationResponse>(`${this.baseUrl}/${simulationId}/compactar`, {});
   }
 
   errorMessage(error: unknown): string {
