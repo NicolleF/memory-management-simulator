@@ -9,7 +9,6 @@ import br.furb.core.model.Simulation;
 import br.furb.core.model.PartitioningType;
 import br.furb.core.repository.SimulationRepository;
 import br.furb.core.strategies.AllocationStrategy;
-import br.furb.core.strategies.AllocationType;
 import br.furb.memorymanagement.application.exception.InsufficientMemoryException;
 import br.furb.memorymanagement.application.exception.ProcessNotFoundException;
 import br.furb.memorymanagement.application.exception.SimulationNotFoundException;
